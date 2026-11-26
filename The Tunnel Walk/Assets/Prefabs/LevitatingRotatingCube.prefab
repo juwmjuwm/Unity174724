@@ -128,3 +128,5 @@ MonoBehaviour:
   levitationHeight: 0.25
   levitationFrequency: 1
   rotationSpeed: 45
+  collectSound: {fileID: 8300000, guid: be993954dec84e1ab7c57a21a3787ce6, type: 3}
+  collectSoundVolume: 1
