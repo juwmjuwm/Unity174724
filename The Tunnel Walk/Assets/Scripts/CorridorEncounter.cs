@@ -13,6 +13,8 @@ public class CorridorEncounter : MonoBehaviour
     [Header("Randomization")]
     [Tooltip("If enabled, a random set of corridors will be chosen to have differing painting colors each time the game is opened.")]
     [SerializeField] private bool randomizeCorridorsOnStart = true;
+    [Tooltip("If enabled, the base corridor (Poziom bazowy) gets a random set of initial painting colors each run.")]
+    [SerializeField] private bool randomizeBasePaintingColors = true;
     [Tooltip("Number of corridors (excluding the first corridor) that should have a differing painting color.")]
     [Min(1)] [SerializeField] private int differingCorridorsCount = 4;
 
@@ -106,6 +108,18 @@ public class CorridorEncounter : MonoBehaviour
         }
 
         PaintingColorManager firstPainting = firstCorridor != null ? firstCorridor.GetComponent<PaintingColorManager>() : null;
+        bool shouldRandomizeBaseColors = firstCorridor != null ? firstCorridor.randomizeBasePaintingColors : true;
+        if (shouldRandomizeBaseColors && firstPainting != null)
+        {
+            int paintingCount = firstPainting.cubes != null && firstPainting.cubes.Count > 0
+                ? firstPainting.cubes.Count
+                : (firstPainting.cubeColors != null ? firstPainting.cubeColors.Count : 0);
+            if (paintingCount > 0)
+            {
+                firstPainting.cubeColors = GenerateRandomPaintingColors(paintingCount);
+            }
+        }
+
         List<Color> baseColors = firstPainting != null && firstPainting.cubeColors != null ? new List<Color>(firstPainting.cubeColors) : null;
 
         differentPaintingIndices.Clear();
@@ -224,12 +238,64 @@ public class CorridorEncounter : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Generates a set of distinct random painting colors for the base corridor.
+    /// </summary>
+    private static List<Color> GenerateRandomPaintingColors(int count)
+    {
+        const float minColorDistanceSq = 0.08f;
+        const int maxAttemptsPerColor = 40;
+
+        List<Color> colors = new List<Color>(count);
+        for (int i = 0; i < count; i++)
+        {
+            Color bestCandidate = Random.ColorHSV(0f, 1f, 0.25f, 1f, 0.25f, 1f, 1f, 1f);
+            float bestMinDistanceSq = -1f;
+
+            for (int attempt = 0; attempt < maxAttemptsPerColor; attempt++)
+            {
+                Color candidate = attempt == 0
+                    ? bestCandidate
+                    : Random.ColorHSV(0f, 1f, 0.25f, 1f, 0.25f, 1f, 1f, 1f);
+
+                float minDistanceSq = float.MaxValue;
+                for (int j = 0; j < colors.Count; j++)
+                {
+                    float distSq = ColorDistanceSq(candidate, colors[j]);
+                    if (distSq < minDistanceSq)
+                        minDistanceSq = distSq;
+                }
+
+                if (colors.Count == 0 || minDistanceSq >= minColorDistanceSq)
+                {
+                    bestCandidate = candidate;
+                    break;
+                }
+
+                if (minDistanceSq > bestMinDistanceSq)
+                {
+                    bestMinDistanceSq = minDistanceSq;
+                    bestCandidate = candidate;
+                }
+            }
+
+            colors.Add(bestCandidate);
+        }
+
+        return colors;
+    }
+
+    private static float ColorDistanceSq(Color a, Color b)
+    {
+        float red = a.r - b.r;
+        float green = a.g - b.g;
+        float blue = a.b - b.b;
+        return red * red + green * green + blue * blue;
+    }
+
     private static bool IsNoticeablyDifferent(Color original, Color changed)
     {
-        float red = original.r - changed.r;
-        float green = original.g - changed.g;
-        float blue = original.b - changed.b;
-        return red * red + green * green + blue * blue > 0.25f;
+        return ColorDistanceSq(original, changed) > 0.25f;
     }
 
     public void MarkCollected(Transform player)
