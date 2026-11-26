@@ -6,6 +6,7 @@ public class CorridorEncounter : MonoBehaviour
     [Header("Corridor Settings")]
     [Min(1)] [SerializeField] private int corridorNumber = 1;
     [SerializeField] private bool isDifferent;
+    [SerializeField] private bool isFinalCorridor;
     [SerializeField] private Color differentPaintingColor = Color.white;
     [SerializeField] private GameObject brickWallPrefab;
 
@@ -43,6 +44,7 @@ public class CorridorEncounter : MonoBehaviour
         differentPaintingIndices.Clear();
         CurrentLevelNumber = 0;
         corridorsInitialized = false;
+        VictoryScreen.ResetState();
     }
 
     private void Awake()
@@ -70,7 +72,9 @@ public class CorridorEncounter : MonoBehaviour
         bool shouldRandomize = firstCorridor != null ? firstCorridor.randomizeCorridorsOnStart : true;
         int targetCount = firstCorridor != null ? firstCorridor.differingCorridorsCount : 4;
 
-        List<CorridorEncounter> candidateCorridors = allCorridors.FindAll(c => c != firstCorridor && c.corridorNumber > 1);
+        List<CorridorEncounter> candidateCorridors = allCorridors.FindAll(
+            c => c != firstCorridor && c.corridorNumber > 1 && !c.isFinalCorridor
+        );
 
         if (shouldRandomize && candidateCorridors.Count > 0)
         {
@@ -109,6 +113,9 @@ public class CorridorEncounter : MonoBehaviour
         for (int i = 0; i < allCorridors.Count; i++)
         {
             CorridorEncounter corridor = allCorridors[i];
+            if (corridor.isFinalCorridor)
+                continue;
+
             if (corridor.corridorNumber == 1)
             {
                 corridor.RemoveCollectibleCube();
@@ -231,6 +238,12 @@ public class CorridorEncounter : MonoBehaviour
             return;
 
         collected = true;
+        if (isFinalCorridor)
+        {
+            VictoryScreen.Show(player);
+            return;
+        }
+
         if (!isDifferent)
             JumpscareMove.RunAtPlayer(player, JumpscareSpawnPosition());
     }

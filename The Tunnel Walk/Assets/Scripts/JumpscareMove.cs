@@ -166,7 +166,7 @@ public class JumpscareMove : MonoBehaviour
 
     private void TriggerJumpscare()
     {
-        if (triggered)
+        if (triggered || VictoryScreen.IsShown)
             return;
 
         triggered = true;
