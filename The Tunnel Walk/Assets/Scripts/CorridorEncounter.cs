@@ -109,6 +109,11 @@ public class CorridorEncounter : MonoBehaviour
         for (int i = 0; i < allCorridors.Count; i++)
         {
             CorridorEncounter corridor = allCorridors[i];
+            if (corridor.corridorNumber == 1)
+            {
+                corridor.RemoveCollectibleCube();
+            }
+
             PaintingColorManager painting = corridor.GetComponent<PaintingColorManager>();
 
             if (corridor.isDifferent)
@@ -127,6 +132,22 @@ public class CorridorEncounter : MonoBehaviour
                     painting.ApplyColors();
                 }
             }
+        }
+    }
+
+    /// <summary>
+    /// Removes any collectible cube instances from this corridor (used for the base level corridor).
+    /// </summary>
+    private void RemoveCollectibleCube()
+    {
+        LevitatingRotatingCube[] cubes = GetComponentsInChildren<LevitatingRotatingCube>(true);
+        for (int i = 0; i < cubes.Length; i++)
+        {
+            if (cubes[i] == null)
+                continue;
+
+            cubes[i].gameObject.SetActive(false);
+            Destroy(cubes[i].gameObject);
         }
     }
 
