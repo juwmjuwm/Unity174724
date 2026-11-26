@@ -7,7 +7,7 @@ public class CorridorLevelDisplay : MonoBehaviour
 
     private void OnGUI()
     {
-        if (MainMenu.IsMenuOpen || JumpscareMove.IsTriggered)
+        if (MainMenu.IsMenuOpen || JumpscareMove.IsTriggered || VictoryScreen.IsShown)
             return;
 
         if (labelStyle == null)
@@ -25,7 +25,7 @@ public class CorridorLevelDisplay : MonoBehaviour
         }
 
         int level = CorridorEncounter.CurrentLevelNumber;
-        string caption = level == 0 ? "Poziom bazowy" : $"Poziom {level}";
+        string caption = level == 0 ? "Poziom bazowy" : (level == 9 ? "Zbierz złotą kostkę!" : $"Poziom {level}");
         Rect bounds = new Rect(Screen.width - 320f, 20f, 300f, 40f);
         GUI.Label(new Rect(bounds.x + 2f, bounds.y + 2f, bounds.width, bounds.height), caption, shadowStyle);
         GUI.Label(bounds, caption, labelStyle);
