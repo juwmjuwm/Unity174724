@@ -9,6 +9,8 @@ public class MainMenu : MonoBehaviour
 
     [SerializeField] private Font demonicFont;
     [SerializeField] private string gameSceneName = DefaultGameSceneName;
+    [SerializeField] private AudioClip mainMenuTheme;
+    [SerializeField, Range(0f, 1f)] private float menuMusicVolume = 1f;
 
     public static bool IsMenuOpen { get; private set; } = true;
 
@@ -16,13 +18,17 @@ public class MainMenu : MonoBehaviour
     private static bool skipMenuOnNextLoad;
 
     private bool showOptions;
+    private bool showHowToPlay;
     private float volume = 1f;
+    private AudioSource menuAudioSource;
 
     private GUIStyle titleStyle;
     private GUIStyle titleShadowStyle;
     private GUIStyle titleGlowStyle;
     private GUIStyle buttonStyle;
     private GUIStyle labelStyle;
+    private GUIStyle sectionHeadingStyle;
+    private GUIStyle controlTextStyle;
     private GUIStyle sliderTrackStyle;
     private GUIStyle sliderThumbStyle;
 
@@ -76,6 +82,9 @@ public class MainMenu : MonoBehaviour
             );
         }
 
+        ResolveMenuTheme();
+        EnsureMenuAudioSource();
+
         if (skipMenuOnNextLoad)
         {
             skipMenuOnNextLoad = false;
@@ -103,9 +112,10 @@ public class MainMenu : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        if (showOptions && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+        if ((showOptions || showHowToPlay) && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             showOptions = false;
+            showHowToPlay = false;
         }
     }
 
@@ -113,7 +123,72 @@ public class MainMenu : MonoBehaviour
     {
         IsMenuOpen = true;
         showOptions = false;
+        showHowToPlay = false;
         PauseGameplayForMenu();
+        StartMenuMusic();
+    }
+
+    private void ResolveMenuTheme()
+    {
+        if (mainMenuTheme == null)
+        {
+            mainMenuTheme = Resources.Load<AudioClip>("MainMenuTheme");
+        }
+
+#if UNITY_EDITOR
+        if (mainMenuTheme == null)
+        {
+            mainMenuTheme = UnityEditor.AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/MainMenuTheme.wav");
+        }
+#endif
+    }
+
+    private void EnsureMenuAudioSource()
+    {
+        if (menuAudioSource == null)
+        {
+            menuAudioSource = GetComponent<AudioSource>();
+        }
+
+        if (menuAudioSource == null)
+        {
+            menuAudioSource = gameObject.AddComponent<AudioSource>();
+        }
+
+        menuAudioSource.playOnAwake = false;
+        menuAudioSource.loop = true;
+        menuAudioSource.spatialBlend = 0f;
+        menuAudioSource.volume = Mathf.Clamp01(menuMusicVolume);
+    }
+
+    private void StartMenuMusic()
+    {
+        ResolveMenuTheme();
+        EnsureMenuAudioSource();
+
+        if (mainMenuTheme == null || menuAudioSource == null)
+            return;
+
+        if (menuAudioSource.clip != mainMenuTheme)
+        {
+            menuAudioSource.clip = mainMenuTheme;
+        }
+
+        menuAudioSource.loop = true;
+        menuAudioSource.volume = Mathf.Clamp01(menuMusicVolume);
+
+        if (!menuAudioSource.isPlaying)
+        {
+            menuAudioSource.Play();
+        }
+    }
+
+    private void StopMenuMusic()
+    {
+        if (menuAudioSource != null && menuAudioSource.isPlaying)
+        {
+            menuAudioSource.Stop();
+        }
     }
 
     private void PauseGameplayForMenu()
@@ -133,6 +208,8 @@ public class MainMenu : MonoBehaviour
     {
         IsMenuOpen = false;
         showOptions = false;
+        showHowToPlay = false;
+        StopMenuMusic();
         Time.timeScale = 1f;
 
         PlayerMovement playerMovement = FindFirstObjectByType<PlayerMovement>();
@@ -147,6 +224,8 @@ public class MainMenu : MonoBehaviour
 
     public void StartGame()
     {
+        StopMenuMusic();
+
         PlayerMovement playerMovement = FindFirstObjectByType<PlayerMovement>();
         if (playerMovement != null)
         {
@@ -183,11 +262,23 @@ public class MainMenu : MonoBehaviour
     public void OpenOptions()
     {
         showOptions = true;
+        showHowToPlay = false;
     }
 
     public void CloseOptions()
     {
         showOptions = false;
+    }
+
+    public void OpenHowToPlay()
+    {
+        showHowToPlay = true;
+        showOptions = false;
+    }
+
+    public void CloseHowToPlay()
+    {
+        showHowToPlay = false;
     }
 
     public void SetVolume(float newVolume)
@@ -277,6 +368,20 @@ public class MainMenu : MonoBehaviour
             };
             labelStyle.normal.textColor = new Color(0.88f, 0.85f, 0.85f, 1f);
 
+            sectionHeadingStyle = new GUIStyle(labelStyle)
+            {
+                fontSize = menuSize
+            };
+            sectionHeadingStyle.normal.textColor = new Color(0.85f, 0.08f, 0.08f, 1f);
+
+            controlTextStyle = new GUIStyle(labelStyle)
+            {
+                fontSize = Mathf.Max(20, Mathf.RoundToInt(menuSize * 0.66f)),
+                alignment = TextAnchor.UpperLeft,
+                wordWrap = true
+            };
+            controlTextStyle.normal.textColor = new Color(0.88f, 0.85f, 0.85f, 1f);
+
             sliderTrackStyle = new GUIStyle(GUI.skin.horizontalSlider)
             {
                 fixedHeight = 10f,
@@ -333,20 +438,26 @@ public class MainMenu : MonoBehaviour
 
         // Lower-left menu
         float leftMargin = Mathf.Max(60f, Screen.width * 0.08f);
-        float menuTop = Screen.height * 0.46f;
+        float menuTop = Screen.height * 0.44f;
         float itemHeight = Mathf.Max(46f, Screen.height * 0.08f);
         float itemSpacing = Mathf.Max(14f, Screen.height * 0.025f);
         float itemWidth = Mathf.Max(320f, Screen.width * 0.35f);
 
-        if (!showOptions)
+        if (!showOptions && !showHowToPlay)
         {
             Rect startRect = new Rect(leftMargin, menuTop, itemWidth, itemHeight);
-            Rect optionsRect = new Rect(leftMargin, menuTop + (itemHeight + itemSpacing), itemWidth, itemHeight);
-            Rect exitRect = new Rect(leftMargin, menuTop + (itemHeight + itemSpacing) * 2f, itemWidth, itemHeight);
+            Rect howToPlayRect = new Rect(leftMargin, menuTop + (itemHeight + itemSpacing), itemWidth, itemHeight);
+            Rect optionsRect = new Rect(leftMargin, menuTop + (itemHeight + itemSpacing) * 2f, itemWidth, itemHeight);
+            Rect exitRect = new Rect(leftMargin, menuTop + (itemHeight + itemSpacing) * 3f, itemWidth, itemHeight);
 
             if (DrawMenuButton(startRect, "Start Game"))
             {
                 StartGame();
+            }
+
+            if (DrawMenuButton(howToPlayRect, "How to play?"))
+            {
+                OpenHowToPlay();
             }
 
             if (DrawMenuButton(optionsRect, "Options"))
@@ -359,7 +470,7 @@ public class MainMenu : MonoBehaviour
                 ExitGame();
             }
         }
-        else
+        else if (showOptions)
         {
             int volumePercent = Mathf.RoundToInt(volume * 100f);
             Rect labelRect = new Rect(leftMargin, menuTop, itemWidth, itemHeight);
@@ -378,6 +489,67 @@ public class MainMenu : MonoBehaviour
                 CloseOptions();
             }
         }
+        else
+        {
+            float howToPlayTop = Screen.height * 0.36f;
+            float totalContentWidth = Mathf.Max(itemWidth, Screen.width - leftMargin * 2f);
+            float columnGap = Mathf.Max(40f, Screen.width * 0.05f);
+            float leftColumnWidth = (totalContentWidth - columnGap) * 0.44f;
+            float rightColumnX = leftMargin + leftColumnWidth + columnGap;
+            float rightColumnWidth = totalContentWidth - leftColumnWidth - columnGap;
+
+            float controlLineHeight = Mathf.Max(36f, itemHeight * 0.72f);
+            float controlLineSpacing = Mathf.Max(8f, itemSpacing * 0.55f);
+            float sectionBodyTop = howToPlayTop + itemHeight + controlLineSpacing;
+
+            // Left column: Controls
+            Rect controlsHeadingRect = new Rect(leftMargin, howToPlayTop, leftColumnWidth, itemHeight);
+            GUI.Label(controlsHeadingRect, "Controls", sectionHeadingStyle);
+
+            string[] controls =
+            {
+                "W / A / S / D  or  Arrow Keys  -  Move",
+                "Mouse  -  Look Around",
+                "Space  -  Sprint"
+            };
+
+            float currentControlY = sectionBodyTop;
+            for (int i = 0; i < controls.Length; i++)
+            {
+                float lineHeight = Mathf.Max(
+                    controlLineHeight,
+                    controlTextStyle.CalcHeight(new GUIContent(controls[i]), leftColumnWidth)
+                );
+                Rect lineRect = new Rect(leftMargin, currentControlY, leftColumnWidth, lineHeight);
+                GUI.Label(lineRect, controls[i], controlTextStyle);
+                currentControlY += lineHeight + controlLineSpacing;
+            }
+
+            // Right column: Task
+            Rect taskHeadingRect = new Rect(rightColumnX, howToPlayTop, rightColumnWidth, itemHeight);
+            GUI.Label(taskHeadingRect, "Task", sectionHeadingStyle);
+
+            string taskDescription =
+                "Memorize the colors of the paintings in the first corridor.\n\n" +
+                "As you move deeper into the tunnel, compare each corridor's paintings to the first one:\n" +
+                "- If a painting has a different color, collect the floating cube.\n" +
+                "- If all paintings match, ignore the cube and keep walking.\n\n" +
+                "One mistake summons the entity. Reach the end and collect the golden cube to escape.";
+
+            float taskHeight = Mathf.Max(
+                controlLineHeight * 4f,
+                controlTextStyle.CalcHeight(new GUIContent(taskDescription), rightColumnWidth)
+            );
+            Rect taskBodyRect = new Rect(rightColumnX, sectionBodyTop, rightColumnWidth, taskHeight);
+            GUI.Label(taskBodyRect, taskDescription, controlTextStyle);
+
+            float backTop = currentControlY + itemSpacing;
+            Rect backRect = new Rect(leftMargin, backTop, itemWidth, itemHeight);
+            if (DrawMenuButton(backRect, "Back"))
+            {
+                CloseHowToPlay();
+            }
+        }
     }
 
     private bool DrawMenuButton(Rect rect, string text)
@@ -389,6 +561,8 @@ public class MainMenu : MonoBehaviour
 
     private void OnDestroy()
     {
+        StopMenuMusic();
+
         if (instance == this)
         {
             instance = null;
