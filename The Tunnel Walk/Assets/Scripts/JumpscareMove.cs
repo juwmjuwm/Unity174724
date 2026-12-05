@@ -180,6 +180,7 @@ public class JumpscareMove : MonoBehaviour
         if (jumpscareSound != null && audioSource != null)
         {
             audioSource.clip = jumpscareSound;
+            audioSource.volume = MainMenu.SoundVolume;
             audioSource.Play();
         }
 

@@ -54,7 +54,7 @@ public class LevitatingRotatingCube : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 0f;
         audioSource.clip = collectSound;
-        audioSource.volume = collectSoundVolume;
+        audioSource.volume = Mathf.Clamp01(collectSoundVolume) * MainMenu.SoundVolume;
         audioSource.Play();
 
         Destroy(audioObject, collectSound.length + 0.1f);

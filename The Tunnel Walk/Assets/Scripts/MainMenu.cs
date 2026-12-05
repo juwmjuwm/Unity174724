@@ -5,6 +5,7 @@ using UnityEngine.SceneManagement;
 public class MainMenu : MonoBehaviour
 {
     private const string VolumePrefKey = "MasterVolume";
+    private const string MusicVolumePrefKey = "MusicVolume";
     private const string DefaultGameSceneName = "TheTunnelGameScene";
 
     [SerializeField] private Font demonicFont;
@@ -13,6 +14,12 @@ public class MainMenu : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float menuMusicVolume = 1f;
 
     public static bool IsMenuOpen { get; private set; } = true;
+    public static float SoundVolume => instance != null
+        ? instance.volume
+        : Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePrefKey, 1f));
+    public static float MusicVolume => instance != null
+        ? instance.musicVolume
+        : Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePrefKey, 1f));
 
     private static MainMenu instance;
     private static bool skipMenuOnNextLoad;
@@ -20,6 +27,7 @@ public class MainMenu : MonoBehaviour
     private bool showOptions;
     private bool showHowToPlay;
     private float volume = 1f;
+    private float musicVolume = 1f;
     private AudioSource menuAudioSource;
 
     private GUIStyle titleStyle;
@@ -66,8 +74,9 @@ public class MainMenu : MonoBehaviour
 
         instance = this;
 
-        volume = PlayerPrefs.GetFloat(VolumePrefKey, 1f);
-        AudioListener.volume = Mathf.Clamp01(volume);
+        volume = Mathf.Clamp01(PlayerPrefs.GetFloat(VolumePrefKey, 1f));
+        musicVolume = Mathf.Clamp01(PlayerPrefs.GetFloat(MusicVolumePrefKey, 1f));
+        AudioListener.volume = 1f;
 
         if (demonicFont == null)
         {
@@ -158,7 +167,15 @@ public class MainMenu : MonoBehaviour
         menuAudioSource.playOnAwake = false;
         menuAudioSource.loop = true;
         menuAudioSource.spatialBlend = 0f;
-        menuAudioSource.volume = Mathf.Clamp01(menuMusicVolume);
+        ApplyMenuMusicVolume();
+    }
+
+    private void ApplyMenuMusicVolume()
+    {
+        if (menuAudioSource != null)
+        {
+            menuAudioSource.volume = Mathf.Clamp01(menuMusicVolume) * Mathf.Clamp01(musicVolume);
+        }
     }
 
     private void StartMenuMusic()
@@ -175,7 +192,7 @@ public class MainMenu : MonoBehaviour
         }
 
         menuAudioSource.loop = true;
-        menuAudioSource.volume = Mathf.Clamp01(menuMusicVolume);
+        ApplyMenuMusicVolume();
 
         if (!menuAudioSource.isPlaying)
         {
@@ -284,8 +301,15 @@ public class MainMenu : MonoBehaviour
     public void SetVolume(float newVolume)
     {
         volume = Mathf.Clamp01(newVolume);
-        AudioListener.volume = volume;
         PlayerPrefs.SetFloat(VolumePrefKey, volume);
+        PlayerPrefs.Save();
+    }
+
+    public void SetMusicVolume(float newMusicVolume)
+    {
+        musicVolume = Mathf.Clamp01(newMusicVolume);
+        ApplyMenuMusicVolume();
+        PlayerPrefs.SetFloat(MusicVolumePrefKey, musicVolume);
         PlayerPrefs.Save();
     }
 
@@ -472,18 +496,33 @@ public class MainMenu : MonoBehaviour
         }
         else if (showOptions)
         {
+            float sliderWidth = Mathf.Min(360f, itemWidth);
+            float sliderHeight = 32f;
+
             int volumePercent = Mathf.RoundToInt(volume * 100f);
             Rect labelRect = new Rect(leftMargin, menuTop, itemWidth, itemHeight);
-            GUI.Label(labelRect, $"Sound Volume: {volumePercent}%", labelStyle);
+            GUI.Label(labelRect, $"Sound Effects: {volumePercent}%", labelStyle);
 
-            Rect sliderRect = new Rect(leftMargin, menuTop + itemHeight + itemSpacing * 0.5f, Mathf.Min(360f, itemWidth), 32f);
+            Rect sliderRect = new Rect(leftMargin, menuTop + itemHeight + itemSpacing * 0.35f, sliderWidth, sliderHeight);
             float newVolume = GUI.HorizontalSlider(sliderRect, volume, 0f, 1f, sliderTrackStyle, sliderThumbStyle);
             if (!Mathf.Approximately(newVolume, volume))
             {
                 SetVolume(newVolume);
             }
 
-            Rect backRect = new Rect(leftMargin, menuTop + (itemHeight + itemSpacing) * 2f, itemWidth, itemHeight);
+            float musicLabelTop = sliderRect.yMax + itemSpacing;
+            int musicVolumePercent = Mathf.RoundToInt(musicVolume * 100f);
+            Rect musicLabelRect = new Rect(leftMargin, musicLabelTop, itemWidth, itemHeight);
+            GUI.Label(musicLabelRect, $"Music Volume: {musicVolumePercent}%", labelStyle);
+
+            Rect musicSliderRect = new Rect(leftMargin, musicLabelTop + itemHeight + itemSpacing * 0.35f, sliderWidth, sliderHeight);
+            float newMusicVolume = GUI.HorizontalSlider(musicSliderRect, musicVolume, 0f, 1f, sliderTrackStyle, sliderThumbStyle);
+            if (!Mathf.Approximately(newMusicVolume, musicVolume))
+            {
+                SetMusicVolume(newMusicVolume);
+            }
+
+            Rect backRect = new Rect(leftMargin, musicSliderRect.yMax + itemSpacing * 1.2f, itemWidth, itemHeight);
             if (DrawMenuButton(backRect, "Back"))
             {
                 CloseOptions();
