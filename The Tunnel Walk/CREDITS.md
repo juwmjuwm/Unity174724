@@ -1,6 +1,6 @@
 # Credits – The Tunnel Walk
 
-**Wersja:** 0.0.1 (2026)
+**Wersja:** 0.2.0
 
 ## Ramy projektu
 Projekt zaliczeniowy z przedmiotu **„Projektowanie gier w środowisku Unity”**  
