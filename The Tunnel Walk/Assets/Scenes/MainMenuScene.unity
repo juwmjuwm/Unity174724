@@ -302,6 +302,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MainMenu
   demonicFont: {fileID: 12800000, guid: d3e4f5a6b7c849018273645566778899, type: 3}
   gameSceneName: TheTunnelGameScene
+  menuBackground: {fileID: 2800000, guid: a556e11babec40c4385690f3732db651, type: 3}
   mainMenuTheme: {fileID: 8300000, guid: 4f7c2e91a8b34d6590e1c4a2b7d8f301, type: 3}
   menuMusicVolume: 1
 --- !u!1660057539 &9223372036854775807

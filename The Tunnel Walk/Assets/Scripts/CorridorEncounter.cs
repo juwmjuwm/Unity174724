@@ -47,6 +47,7 @@ public class CorridorEncounter : MonoBehaviour
         CurrentLevelNumber = 0;
         corridorsInitialized = false;
         VictoryScreen.ResetState();
+        PauseMenu.ResetState();
     }
 
     private void Awake()
